@@ -35,10 +35,7 @@ export default function ConditionDetailsScreen() {
 
   useEffect(() => {
     loadRecords();
-    if (condition) {
-      setEditName(condition.name);
-    }
-  }, [id, condition]);
+  }, [id]);
 
   if (!condition) {
     return (
@@ -70,9 +67,15 @@ export default function ConditionDetailsScreen() {
   };
 
   const handleSaveEdit = async () => {
-    if (editName.trim()) {
+    if (!editName.trim()) {
+      Alert.alert('Validation Error', 'Condition name cannot be empty.');
+      return;
+    }
+    try {
       await updateCondition(condition.id, editName, condition.color);
       setIsEditModalOpen(false);
+    } catch (err) {
+      Alert.alert('Update Failed', err?.message || 'Could not update condition.');
     }
   };
 
@@ -83,7 +86,13 @@ export default function ConditionDetailsScreen() {
           <ChevronLeft color={palette.text} size={28} />
         </TouchableOpacity>
         <View style={styles.topRightBtns}>
-          <TouchableOpacity onPress={() => setIsEditModalOpen(true)} style={styles.iconBtn}>
+          <TouchableOpacity
+            onPress={() => {
+              setEditName(condition.name);
+              setIsEditModalOpen(true);
+            }}
+            style={styles.iconBtn}
+          >
             <Edit2 color={palette.text} size={20} />
           </TouchableOpacity>
           <TouchableOpacity onPress={handleDelete} style={styles.iconBtn}>
@@ -103,7 +112,7 @@ export default function ConditionDetailsScreen() {
       <View style={styles.recordsSection}>
         <View style={styles.sectionTitleRow}>
           <Text style={[styles.sectionTitle, { color: palette.text }]}>Associated Records</Text>
-          <TouchableOpacity onPress={() => router.push('/(tabs)/add')}>
+          <TouchableOpacity onPress={() => router.push('/(app)/(tabs)/add')}>
             <Text style={{ color: palette.primary, fontWeight: '600' }}>+ Add</Text>
           </TouchableOpacity>
         </View>
@@ -113,7 +122,7 @@ export default function ConditionDetailsScreen() {
             title="No Records Yet"
             description="When adding medical records, select this condition to organize them here."
             actionLabel="Add Record"
-            onAction={() => router.push('/(tabs)/add')}
+            onAction={() => router.push('/(app)/(tabs)/add')}
           />
         ) : (
           <View style={styles.recordsList}>

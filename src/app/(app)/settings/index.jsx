@@ -15,15 +15,25 @@ import {
   Info,
   Lock,
   Moon,
+  RefreshCw,
   Shield,
+  Sparkles,
   Trash2,
 } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AppHeader } from '@/components/navigation/AppHeader';
 import { Card } from '@/components/ui/Card';
 import { AuthService } from '@/services/auth.service';
+import { NotificationService } from '@/services/notification.service';
 import { StorageService } from '@/services/storage.service';
+import { seedDemoData } from '@/utils/demo.utils';
 import { useAppStore } from '@/store/app.store';
 import { useAuthStore } from '@/store/auth.store';
+import { useProfileStore } from '@/features/profile/profile.store';
+import { useRecordStore } from '@/features/records/record.store';
+import { useConditionStore } from '@/features/conditions/condition.store';
+import { useMedicineStore } from '@/features/medicines/medicine.store';
+import { useContactsStore } from '@/features/emergency-contacts/contacts.store';
 import { useThemePalette } from '@/hooks/useThemePalette';
 import { radii, spacing, typography } from '@/theme';
 
@@ -38,6 +48,36 @@ export default function SettingsScreen() {
   const palette = useThemePalette();
   const { settings, updateSettingsLocal, resetAppState, setTheme } = useAppStore();
   const { biometricAvailable, resetAuth } = useAuthStore();
+  const { loadProfile } = useProfileStore();
+  const { loadRecords } = useRecordStore();
+  const { loadConditions } = useConditionStore();
+  const { loadMedicines } = useMedicineStore();
+  const { loadContacts } = useContactsStore();
+
+  const handleSeedDemoData = async () => {
+    Alert.alert(
+      'Load Synthetic Demo Data',
+      'This will populate sample medical records, active medications, chronic conditions, and allergy warnings for demonstration purposes.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Load Demo Data',
+          onPress: async () => {
+            await seedDemoData();
+            await Promise.all([
+              loadProfile(),
+              loadRecords(),
+              loadConditions(),
+              loadMedicines(),
+              loadContacts(),
+            ]);
+            Alert.alert('Demo Data Loaded', 'Sample health history is now populated across the app.');
+            router.replace('/(app)/(tabs)');
+          },
+        },
+      ]
+    );
+  };
 
   const handleToggleBiometric = async (value) => {
     updateSettingsLocal({ biometricEnabled: value });
@@ -52,6 +92,9 @@ export default function SettingsScreen() {
   const handleToggleNotifications = async (value) => {
     updateSettingsLocal({ notificationsEnabled: value });
     await StorageService.saveSettings({ ...settings, notificationsEnabled: value });
+    if (!value) {
+      await NotificationService.cancelAllScheduled();
+    }
   };
 
   const handleSetTheme = async (mode) => {
@@ -126,12 +169,10 @@ export default function SettingsScreen() {
 
   return (
     <ScreenContainer>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.text }]}>Settings</Text>
-        <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-          Vault preferences, biometric lock, and data management
-        </Text>
-      </View>
+      <AppHeader
+        title="Settings"
+        subtitle="Vault preferences, biometric lock & data"
+      />
 
       {/* SECTION: Security */}
       <View style={styles.section}>
@@ -266,6 +307,18 @@ export default function SettingsScreen() {
         </View>
 
         <Card style={styles.card}>
+          <TouchableOpacity onPress={handleSeedDemoData} style={styles.touchRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.rowTitle, { color: palette.primary }]}>Load Synthetic Demo Data</Text>
+              <Text style={[styles.rowSubtitle, { color: palette.textSecondary }]}>
+                Populate sample records, active meds, and profile for quick demo
+              </Text>
+            </View>
+            <Sparkles color={palette.primary} size={20} />
+          </TouchableOpacity>
+
+          <View style={[styles.divider, { backgroundColor: palette.border }]} />
+
           <TouchableOpacity onPress={handleExportAllData} style={styles.touchRow}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.rowTitle, { color: palette.text }]}>Export All Vault Data</Text>

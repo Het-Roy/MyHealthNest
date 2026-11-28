@@ -1,5 +1,7 @@
 import { create } from 'zustand';
-import { ConditionService } from './condition.service';
+import { ConditionService, CONDITION_COLORS } from './condition.service';
+
+export { CONDITION_COLORS };
 
 export const useConditionStore = create((set, get) => ({
   conditions: [],

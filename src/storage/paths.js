@@ -1,6 +1,9 @@
 import { Paths, Directory } from 'expo-file-system';
 
 let baseDocDir = null;
+let dataDir = null;
+let recordsDir = null;
+let exportsDir = null;
 
 export function getDocumentDirectory() {
   if (!baseDocDir) {
@@ -14,15 +17,24 @@ export function getDocumentDirectory() {
 }
 
 export function getDataDirectory() {
-  return new Directory(getDocumentDirectory(), 'data');
+  if (!dataDir) {
+    dataDir = new Directory(getDocumentDirectory(), 'data');
+  }
+  return dataDir;
 }
 
 export function getRecordsDirectory() {
-  return new Directory(getDocumentDirectory(), 'records');
+  if (!recordsDir) {
+    recordsDir = new Directory(getDocumentDirectory(), 'records');
+  }
+  return recordsDir;
 }
 
 export function getExportsDirectory() {
-  return new Directory(getDocumentDirectory(), 'exports');
+  if (!exportsDir) {
+    exportsDir = new Directory(getDocumentDirectory(), 'exports');
+  }
+  return exportsDir;
 }
 
 export function getRecordDirectory(recordId) {

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, Image as ImageIcon, Sparkles } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AppHeader } from '@/components/navigation/AppHeader';
 import { Card } from '@/components/ui/Card';
 import { useRecordStore } from '@/features/records/record.store';
 import { useThemePalette } from '@/hooks/useThemePalette';
@@ -37,12 +38,10 @@ export default function AddChoiceScreen() {
 
   return (
     <ScreenContainer>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.text }]}>Add Medical Record</Text>
-        <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-          Prescriptions, lab reports, imaging scans, and bills.
-        </Text>
-      </View>
+      <AppHeader
+        title="Add Medical Record"
+        subtitle="Prescriptions, lab reports, scans, and bills"
+      />
 
       <View style={styles.cards}>
         <Card onPress={handleOpenCamera} style={styles.optionCard}>

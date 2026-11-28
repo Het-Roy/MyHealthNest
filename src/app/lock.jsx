@@ -23,7 +23,7 @@ export default function LockScreen() {
       if (result.success) {
         setLocked(false);
         setAuthenticated(true);
-        router.replace('/(tabs)');
+        router.replace('/(app)/(tabs)');
       } else {
         setError(result.error || 'Authentication failed. Please try again.');
       }

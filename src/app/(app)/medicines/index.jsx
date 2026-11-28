@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback } from 'react';
 import {
   Alert,
   StyleSheet,
@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import {
   Bell,
   ChevronLeft,
@@ -17,6 +17,7 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AppHeader } from '@/components/navigation/AppHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -29,9 +30,11 @@ export default function MedicinesScreen() {
   const palette = useThemePalette();
   const { medicines, loadMedicines, toggleActive, deleteMedicine } = useMedicineStore();
 
-  useEffect(() => {
-    loadMedicines();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadMedicines();
+    }, [])
+  );
 
   const activeMeds = medicines.filter((m) => m.active);
   const inactiveMeds = medicines.filter((m) => !m.active);
@@ -49,24 +52,18 @@ export default function MedicinesScreen() {
 
   return (
     <ScreenContainer>
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <ChevronLeft color={palette.text} size={28} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => router.push('/medicines/add')}
-          style={[styles.addBtn, { backgroundColor: palette.primary }]}
-        >
-          <Plus color={palette.white} size={20} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.text }]}>Medication Schedules</Text>
-        <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-          Track your daily doses and automated reminders
-        </Text>
-      </View>
+      <AppHeader
+        title="Medicines"
+        subtitle="Daily doses & automated reminders"
+        rightAction={
+          <TouchableOpacity
+            onPress={() => router.push('/medicines/add')}
+            style={[styles.addBtn, { backgroundColor: palette.primary }]}
+          >
+            <Plus color={palette.white} size={20} />
+          </TouchableOpacity>
+        }
+      />
 
       {medicines.length === 0 ? (
         <EmptyState

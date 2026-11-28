@@ -17,6 +17,8 @@
       }
     },
     "android": {
+      "package": "com.myhealthnest.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#E8F5F2",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

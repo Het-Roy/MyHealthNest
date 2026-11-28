@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Image,
   ScrollView,
@@ -8,9 +8,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { CalendarClock, Filter, Plus, Search, Tag } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AppHeader } from '@/components/navigation/AppHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -30,10 +31,12 @@ export default function TimelineScreen() {
   const [selectedType, setSelectedType] = useState('all');
   const [selectedConditionId, setSelectedConditionId] = useState('all');
 
-  useEffect(() => {
-    loadRecords();
-    loadConditions();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadRecords();
+      loadConditions();
+    }, [])
+  );
 
   const conditionMap = useMemo(() => {
     const map = {};
@@ -97,21 +100,18 @@ export default function TimelineScreen() {
 
   return (
     <ScreenContainer>
-      {/* Top Header */}
-      <View style={styles.header}>
-        <View>
-          <Text style={[styles.title, { color: palette.text }]}>Medical Timeline</Text>
-          <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-            {records.length} records organized chronologically
-          </Text>
-        </View>
-        <TouchableOpacity
-          onPress={() => router.push('/(tabs)/add')}
-          style={[styles.addBtn, { backgroundColor: palette.primary }]}
-        >
-          <Plus color={palette.white} size={22} />
-        </TouchableOpacity>
-      </View>
+      <AppHeader
+        title="Medical Timeline"
+        subtitle={`${records.length} records organized chronologically`}
+        rightAction={
+          <TouchableOpacity
+            onPress={() => router.push('/(app)/(tabs)/add')}
+            style={[styles.addBtn, { backgroundColor: palette.primary }]}
+          >
+            <Plus color={palette.white} size={20} />
+          </TouchableOpacity>
+        }
+      />
 
       {/* Search Input */}
       <View style={[styles.searchBox, { backgroundColor: palette.card, borderColor: palette.border }]}>
@@ -163,18 +163,58 @@ export default function TimelineScreen() {
         })}
       </ScrollView>
 
+      {/* Condition Filter Scroll */}
+      {conditions.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtersScroll}>
+          <TouchableOpacity
+            onPress={() => setSelectedConditionId('all')}
+            style={[
+              styles.filterChip,
+              {
+                backgroundColor: selectedConditionId === 'all' ? palette.primary : palette.card,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <Text style={{ color: selectedConditionId === 'all' ? palette.white : palette.text, fontSize: 13, fontWeight: '600' }}>
+              All Conditions
+            </Text>
+          </TouchableOpacity>
+          {conditions.map((cond) => {
+            const isSelected = selectedConditionId === cond.id;
+            return (
+              <TouchableOpacity
+                key={cond.id}
+                onPress={() => setSelectedConditionId(isSelected ? 'all' : cond.id)}
+                style={[
+                  styles.filterChip,
+                  {
+                    backgroundColor: isSelected ? palette.primary : palette.card,
+                    borderColor: palette.border,
+                  },
+                ]}
+              >
+                <Text style={{ color: isSelected ? palette.white : palette.text, fontSize: 13, fontWeight: '600' }}>
+                  {cond.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+
       {/* Timeline Content */}
       {groupedSections.length === 0 ? (
         <EmptyState
           icon={<CalendarClock color={palette.primary} size={48} />}
           title="No Medical Records"
           description={
-            searchQuery || selectedType !== 'all'
+            searchQuery || selectedType !== 'all' || selectedConditionId !== 'all'
               ? 'No records match your filter criteria.'
               : 'Add your first prescription, lab report, or scan.'
           }
           actionLabel="Add Record"
-          onAction={() => router.push('/(tabs)/add')}
+          onAction={() => router.push('/(app)/(tabs)/add')}
         />
       ) : (
         <View style={styles.timelineList}>

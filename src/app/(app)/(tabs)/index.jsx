@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useCallback } from 'react';
 import {
   Alert,
   Image,
@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import {
   Activity,
   AlertCircle,
@@ -22,6 +22,7 @@ import {
   User,
 } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AppHeader } from '@/components/navigation/AppHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -43,12 +44,14 @@ export default function HomeScreen() {
   const { medicines, loadMedicines } = useMedicineStore();
   const { conditions, loadConditions } = useConditionStore();
 
-  useEffect(() => {
-    loadProfile();
-    loadRecords();
-    loadMedicines();
-    loadConditions();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      loadProfile();
+      loadRecords();
+      loadMedicines();
+      loadConditions();
+    }, [])
+  );
 
   const handleEnterDoctorMode = async () => {
     try {
@@ -71,24 +74,18 @@ export default function HomeScreen() {
 
   return (
     <ScreenContainer>
-      {/* 1. Greeting & Profile Summary */}
-      <View style={styles.header}>
-        <View style={styles.greetingSection}>
-          <Text style={[styles.greeting, { color: palette.textSecondary }]}>
-            Good day,
-          </Text>
-          <Text style={[styles.patientName, { color: palette.text }]}>
-            {profile?.name || 'My Health Vault'}
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          onPress={() => router.push('/(tabs)/profile')}
-          style={[styles.profileAvatar, { backgroundColor: palette.surfaceSecondary }]}
-        >
-          <User color={palette.primary} size={22} />
-        </TouchableOpacity>
-      </View>
+      <AppHeader
+        title="MyHealthNest"
+        subtitle={`Good day, ${profile?.name || 'My Health Vault'}`}
+        rightAction={
+          <TouchableOpacity
+            onPress={() => router.push('/(app)/(tabs)/profile')}
+            style={[styles.profileAvatar, { backgroundColor: palette.surfaceSecondary }]}
+          >
+            <User color={palette.primary} size={20} />
+          </TouchableOpacity>
+        }
+      />
 
       {/* Profile quick stats pill */}
       <Card style={styles.profileSummaryCard}>
@@ -152,7 +149,7 @@ export default function HomeScreen() {
         <Text style={[styles.sectionTitle, { color: palette.text }]}>Quick Actions</Text>
         <View style={styles.actionsGrid}>
           <TouchableOpacity
-            onPress={() => router.push('/(tabs)/add')}
+            onPress={() => router.push('/(app)/(tabs)/add')}
             style={[styles.actionCard, { backgroundColor: palette.card, borderColor: palette.border }]}
           >
             <View style={[styles.actionIcon, { backgroundColor: palette.surfaceSecondary }]}>
@@ -196,7 +193,7 @@ export default function HomeScreen() {
       {activeMeds.length === 0 ? (
         <Card style={styles.emptyMiniCard}>
           <Text style={[styles.emptyMiniText, { color: palette.textSecondary }]}>
-            No active medicine schedules. Tap "+ Add Medicine" above to create dosage reminders.
+            No active medicine schedules. Tap &quot;+ Add Medicine&quot; above to create dosage reminders.
           </Text>
         </Card>
       ) : (
@@ -216,7 +213,7 @@ export default function HomeScreen() {
       {/* 5. Recent Medical Records */}
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: palette.text }]}>Recent Records</Text>
-        <TouchableOpacity onPress={() => router.push('/(tabs)/timeline')}>
+        <TouchableOpacity onPress={() => router.push('/(app)/(tabs)/timeline')}>
           <Text style={{ color: palette.primary, fontWeight: '600' }}>Timeline</Text>
         </TouchableOpacity>
       </View>
@@ -227,7 +224,7 @@ export default function HomeScreen() {
           title="Vault is Empty"
           description="Scan prescriptions, lab reports, and imaging documents to build your timeline."
           actionLabel="Scan Document"
-          onAction={() => router.push('/(tabs)/add')}
+          onAction={() => router.push('/(app)/(tabs)/add')}
         />
       ) : (
         <View style={styles.recentList}>

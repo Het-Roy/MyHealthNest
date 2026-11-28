@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AppHeader } from '@/components/navigation/AppHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -26,7 +27,7 @@ import { Input } from '@/components/ui/Input';
 import { NotificationService } from '@/services/notification.service';
 import { StorageService } from '@/services/storage.service';
 import { useThemePalette } from '@/hooks/useThemePalette';
-import { formatDisplayDate } from '@/utils/date.utils';
+import { formatDisplayDate, isValidISODate } from '@/utils/date.utils';
 import { generateId } from '@/utils/id.utils';
 import { radii, spacing, typography } from '@/theme';
 
@@ -38,21 +39,33 @@ export default function RemindersScreen() {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
   const [type, setType] = useState('follow-up');
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    loadReminders();
+    let isMounted = true;
+    StorageService.getReminders().then((list) => {
+      if (isMounted) {
+        setReminders(list);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  const loadReminders = async () => {
-    const list = await StorageService.getReminders();
-    setReminders(list);
-  };
-
   const handleAdd = async () => {
-    if (!title.trim() || !date.trim()) return;
+    if (!title.trim()) {
+      setError('Reminder title is required.');
+      return;
+    }
+    if (!isValidISODate(date.trim())) {
+      setError('Please enter a valid date in YYYY-MM-DD format.');
+      return;
+    }
+    setError('');
 
     // Schedule notification
-    const nid = await NotificationService.scheduleFollowUpReminder(title, date);
+    const nid = await NotificationService.scheduleFollowUpReminder(title.trim(), date.trim());
 
     const newReminder = {
       id: generateId('rem'),
@@ -70,6 +83,12 @@ export default function RemindersScreen() {
     setTitle('');
     setDate('');
     setIsAddModalOpen(false);
+    if (!nid) {
+      Alert.alert(
+        'Reminder Saved',
+        'Reminder was saved, but no push notification was scheduled (date may be in the past or notifications are disabled).'
+      );
+    }
   };
 
   const handleDelete = async (id, notificationId) => {
@@ -83,24 +102,18 @@ export default function RemindersScreen() {
 
   return (
     <ScreenContainer>
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <ChevronLeft color={palette.text} size={28} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => setIsAddModalOpen(true)}
-          style={[styles.addBtn, { backgroundColor: palette.primary }]}
-        >
-          <Plus color={palette.white} size={20} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.text }]}>Medical Reminders</Text>
-        <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-          Doctor appointments, annual check-ups, and lab test schedules
-        </Text>
-      </View>
+      <AppHeader
+        title="Medical Reminders"
+        subtitle="Appointments & lab test schedules"
+        rightAction={
+          <TouchableOpacity
+            onPress={() => setIsAddModalOpen(true)}
+            style={[styles.addBtn, { backgroundColor: palette.primary }]}
+          >
+            <Plus color={palette.white} size={20} />
+          </TouchableOpacity>
+        }
+      />
 
       {reminders.length === 0 ? (
         <EmptyState
@@ -142,7 +155,12 @@ export default function RemindersScreen() {
         <ScreenContainer keyboardAvoiding>
           <View style={styles.topBar}>
             <Text style={[styles.title, { color: palette.text }]}>New Reminder</Text>
-            <TouchableOpacity onPress={() => setIsAddModalOpen(false)}>
+            <TouchableOpacity
+              onPress={() => {
+                setError('');
+                setIsAddModalOpen(false);
+              }}
+            >
               <X color={palette.text} size={24} />
             </TouchableOpacity>
           </View>
@@ -153,6 +171,7 @@ export default function RemindersScreen() {
               placeholder="e.g. Dr. Patel Checkup, Annual Blood Test"
               value={title}
               onChangeText={setTitle}
+              error={error}
             />
 
             <Input

@@ -11,6 +11,7 @@ import {
 import { router } from 'expo-router';
 import { ChevronLeft, ChevronRight, FolderHeart, Plus, X } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AppHeader } from '@/components/navigation/AppHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -52,24 +53,18 @@ export default function ConditionsIndexScreen() {
 
   return (
     <ScreenContainer>
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <ChevronLeft color={palette.text} size={28} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => setIsAddModalOpen(true)}
-          style={[styles.addBtn, { backgroundColor: palette.primary }]}
-        >
-          <Plus color={palette.white} size={20} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.text }]}>Medical Conditions</Text>
-        <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-          Group your reports and prescriptions by diagnosis
-        </Text>
-      </View>
+      <AppHeader
+        title="Medical Conditions"
+        subtitle="Group reports by diagnosis"
+        rightAction={
+          <TouchableOpacity
+            onPress={() => setIsAddModalOpen(true)}
+            style={[styles.addBtn, { backgroundColor: palette.primary }]}
+          >
+            <Plus color={palette.white} size={20} />
+          </TouchableOpacity>
+        }
+      />
 
       {conditions.length === 0 ? (
         <EmptyState

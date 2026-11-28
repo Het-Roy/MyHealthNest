@@ -1,4 +1,4 @@
-import { File, Directory } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import {
   getDataDirectory,
   getDocumentDirectory,
@@ -22,7 +22,7 @@ export const FileRepository = {
       ];
       for (const dir of dirs) {
         if (!dir.exists) {
-          dir.create({ idempotent: true });
+          dir.create({ idempotent: true, intermediates: true });
         }
       }
       return true;
@@ -37,7 +37,7 @@ export const FileRepository = {
     try {
       const recordDir = getRecordDirectory(recordId);
       if (!recordDir.exists) {
-        recordDir.create({ idempotent: true });
+        recordDir.create({ idempotent: true, intermediates: true });
       }
 
       const extension = sourceUri.includes('.png') ? 'png' : 'jpg';
@@ -46,20 +46,19 @@ export const FileRepository = {
 
       try {
         const sourceFile = new File(sourceUri);
+        if (destFile.exists) {
+          destFile.delete();
+        }
         await sourceFile.copy(destFile);
         return destFile.uri;
-      } catch (copyErr) {
-        // If native File copy fails, fallback to recording URI
-        destFile.writeSync(sourceUri);
-        return destFile.uri;
+      } catch (_copyErr) {
+        // Fallback: keep the original URI if native File.copy fails (e.g. content:// URI)
+        return sourceUri;
       }
     } catch (error) {
       logServiceError('FileRepository', 'STORAGE_WRITE_FAILED', error);
-      throw new AppError(
-        'STORAGE_WRITE_FAILED',
-        `Failed to store document image page ${pageIndex + 1}.`,
-        'FileRepository'
-      );
+      // Fallback to original URI so record creation still succeeds
+      return sourceUri;
     }
   },
 

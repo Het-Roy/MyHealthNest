@@ -4,6 +4,15 @@ import { AppError, logServiceError } from '@/utils/error.utils';
 import { formatDisplayDate } from '@/utils/date.utils';
 import { RECORD_TYPE_LABELS } from '@/types/common.types';
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export const SharingService = {
   async generateMedicalSummaryPdf(records = [], profile = null, allergies = []) {
     try {
@@ -11,11 +20,11 @@ export const SharingService = {
         .map(
           (r, idx) => `
           <div style="margin-bottom: 16px; padding: 12px; border: 1px solid #C9DED9; border-radius: 8px;">
-            <h3 style="color: #0F766E; margin: 0 0 6px 0;">${idx + 1}. ${r.title}</h3>
-            <p style="margin: 2px 0; font-size: 14px;"><strong>Type:</strong> ${RECORD_TYPE_LABELS[r.type] || r.type} | <strong>Date:</strong> ${formatDisplayDate(r.date)}</p>
-            ${r.doctor ? `<p style="margin: 2px 0; font-size: 14px;"><strong>Doctor:</strong> ${r.doctor}</p>` : ''}
-            ${r.hospital ? `<p style="margin: 2px 0; font-size: 14px;"><strong>Hospital:</strong> ${r.hospital}</p>` : ''}
-            ${r.notes ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #355160;"><em>Notes:</em> ${r.notes}</p>` : ''}
+            <h3 style="color: #0F766E; margin: 0 0 6px 0;">${idx + 1}. ${escapeHtml(r.title)}</h3>
+            <p style="margin: 2px 0; font-size: 14px;"><strong>Type:</strong> ${escapeHtml(RECORD_TYPE_LABELS[r.type] || r.type)} | <strong>Date:</strong> ${escapeHtml(formatDisplayDate(r.date))}</p>
+            ${r.doctor ? `<p style="margin: 2px 0; font-size: 14px;"><strong>Doctor:</strong> ${escapeHtml(r.doctor)}</p>` : ''}
+            ${r.hospital ? `<p style="margin: 2px 0; font-size: 14px;"><strong>Hospital:</strong> ${escapeHtml(r.hospital)}</p>` : ''}
+            ${r.notes ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #355160;"><em>Notes:</em> ${escapeHtml(r.notes)}</p>` : ''}
           </div>
         `
         )
@@ -30,7 +39,7 @@ export const SharingService = {
               ${allergies
                 .map(
                   (a) =>
-                    `<li><strong>${a.name}</strong> (${a.severity.toUpperCase()}) - ${a.category}${a.notes ? `: ${a.notes}` : ''}</li>`
+                    `<li><strong>${escapeHtml(a.name)}</strong> (${escapeHtml(a.severity.toUpperCase())}) - ${escapeHtml(a.category)}${a.notes ? `: ${escapeHtml(a.notes)}` : ''}</li>`
                 )
                 .join('')}
             </ul>
@@ -41,8 +50,8 @@ export const SharingService = {
       const profileHtml = profile
         ? `
         <div style="margin-bottom: 20px; padding: 12px; background: #E8F5F2; border-radius: 8px;">
-          <h2 style="color: #0B2A3C; margin: 0 0 8px 0;">Patient: ${profile.name}</h2>
-          <p style="margin: 2px 0; font-size: 14px;"><strong>Blood Group:</strong> ${profile.bloodGroup || 'N/A'} | <strong>DOB:</strong> ${profile.dob || 'N/A'}</p>
+          <h2 style="color: #0B2A3C; margin: 0 0 8px 0;">Patient: ${escapeHtml(profile.name)}</h2>
+          <p style="margin: 2px 0; font-size: 14px;"><strong>Blood Group:</strong> ${escapeHtml(profile.bloodGroup || 'N/A')} | <strong>DOB:</strong> ${escapeHtml(profile.dob || 'N/A')}</p>
         </div>
       `
         : '';

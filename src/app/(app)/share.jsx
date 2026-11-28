@@ -10,6 +10,7 @@ import {
 import { router } from 'expo-router';
 import { Check, ChevronLeft, FileDown, ShieldAlert, Users } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AppHeader } from '@/components/navigation/AppHeader';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -87,20 +88,10 @@ export default function SelectiveSharingScreen() {
 
   return (
     <ScreenContainer>
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <ChevronLeft color={palette.text} size={28} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: palette.text }]}>Selective Sharing</Text>
-        <View style={{ width: 28 }} />
-      </View>
-
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.text }]}>Export & Share Records</Text>
-        <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-          Generate a consolidated, privacy-safe PDF summary for consultations.
-        </Text>
-      </View>
+      <AppHeader
+        title="Share Medical Records"
+        subtitle="Generate a privacy-safe PDF summary"
+      />
 
       {/* Profile inclusion toggle */}
       <Card style={styles.toggleCard}>

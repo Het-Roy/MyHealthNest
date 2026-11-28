@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useMedicineStore } from '@/features/medicines/medicine.store';
 import { useThemePalette } from '@/hooks/useThemePalette';
-import { toISODate } from '@/utils/date.utils';
+import { isValidISODate, toISODate } from '@/utils/date.utils';
 import { radii, spacing, typography } from '@/theme';
 
 const COMMON_FREQUENCIES = [
@@ -53,6 +53,14 @@ export default function AddMedicineScreen() {
     }
     if (!dose.trim()) {
       setError('Dose is required (e.g. 500mg, 1 tablet).');
+      return;
+    }
+    if (startDate.trim() && !isValidISODate(startDate.trim())) {
+      setError('Start Date must be in YYYY-MM-DD format.');
+      return;
+    }
+    if (endDate.trim() && !isValidISODate(endDate.trim())) {
+      setError('End Date must be in YYYY-MM-DD format.');
       return;
     }
     setError('');
@@ -99,7 +107,6 @@ export default function AddMedicineScreen() {
           onChangeText={setDose}
         />
 
-        {/* Frequency */}
         <View style={styles.field}>
           <Text style={[styles.label, { color: palette.text }]}>Frequency</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow}>
@@ -112,7 +119,7 @@ export default function AddMedicineScreen() {
                   {
                     backgroundColor: frequency === freq ? palette.primary : palette.card,
                     borderColor: palette.border,
-                  },
+                  }, 
                 ]}
               >
                 <Text style={{ color: frequency === freq ? palette.white : palette.text }}>
@@ -123,7 +130,6 @@ export default function AddMedicineScreen() {
           </ScrollView>
         </View>
 
-        {/* Reminder Times */}
         <View style={styles.field}>
           <Text style={[styles.label, { color: palette.text }]}>Reminder Times</Text>
           <View style={styles.chipsRow}>
@@ -165,6 +171,10 @@ export default function AddMedicineScreen() {
           value={endDate}
           onChangeText={setEndDate}
         />
+
+        {error ? (
+          <Text style={[styles.errorText, { color: palette.alert }]}>{error}</Text>
+        ) : null}
 
         <Button
           title="Save Schedule"
@@ -218,5 +228,10 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     marginTop: spacing.md,
+  },
+  errorText: {
+    ...typography.caption,
+    fontWeight: '600',
+    textAlign: 'center',
   },
 });

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -32,15 +33,12 @@ export default function AddRecordFormScreen() {
   const [date, setDate] = useState(toISODate());
   const [doctor, setDoctor] = useState('');
   const [hospital, setHospital] = useState('');
-  const [conditionId, setConditionId] = useState(null);
+  const [conditionId, setConditionId] = useState(metadata.lastConditionId || null);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
     loadConditions();
-    if (metadata.lastConditionId) {
-      setConditionId(metadata.lastConditionId);
-    }
   }, []);
 
   const handleSave = async () => {
@@ -55,10 +53,10 @@ export default function AddRecordFormScreen() {
     setError('');
 
     try {
-      const created = await addRecord({
+      await addRecord({
         title,
         type,
-        date,
+        date: date.trim() || toISODate(),
         doctor,
         hospital,
         conditionId,
@@ -66,9 +64,11 @@ export default function AddRecordFormScreen() {
         images: capturedImages,
       });
 
-      router.replace(`/(tabs)/timeline`);
+      router.replace('/(app)/(tabs)/timeline');
     } catch (err) {
-      setError(err.message || 'Failed to save record.');
+      const msg = err?.message || 'Failed to save record.';
+      setError(msg);
+      Alert.alert('Could Not Save Record', msg);
     }
   };
 
@@ -245,6 +245,10 @@ export default function AddRecordFormScreen() {
           style={{ minHeight: 80 }}
         />
 
+        {error ? (
+          <Text style={[styles.errorBanner, { color: palette.alert }]}>{error}</Text>
+        ) : null}
+
         <Button
           title="Save Record"
           loading={isLoading}
@@ -317,5 +321,10 @@ const styles = StyleSheet.create({
   },
   saveBtn: {
     marginTop: spacing.md,
+  },
+  errorBanner: {
+    ...typography.caption,
+    fontWeight: '600',
+    textAlign: 'center',
   },
 });

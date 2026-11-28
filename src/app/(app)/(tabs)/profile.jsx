@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
+import { AppHeader } from '@/components/navigation/AppHeader';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -93,7 +94,7 @@ export default function ProfileScreen() {
     loadContacts();
   }, []);
 
-  useEffect(() => {
+  const openEditProfile = () => {
     if (profile) {
       setName(profile.name || '');
       setDob(profile.dob || '');
@@ -102,19 +103,32 @@ export default function ProfileScreen() {
       setWeightKg(profile.weightKg ? String(profile.weightKg) : '');
       setFamilyHistory(profile.familyHistory || '');
     }
-  }, [profile]);
+    setIsEditProfileOpen(true);
+  };
 
   const handleSaveProfile = async () => {
-    await saveProfile({
-      ...profile,
-      name,
-      dob: dob || null,
-      bloodGroup,
-      heightCm: heightCm ? Number(heightCm) : null,
-      weightKg: weightKg ? Number(weightKg) : null,
-      familyHistory,
-    });
-    setIsEditProfileOpen(false);
+    if (!name.trim() || name.trim().length < 2) {
+      Alert.alert('Validation Error', 'Full name must be at least 2 characters.');
+      return;
+    }
+    if (!bloodGroup.trim()) {
+      Alert.alert('Validation Error', 'Blood group is required.');
+      return;
+    }
+    try {
+      await saveProfile({
+        ...profile,
+        name: name.trim(),
+        dob: dob.trim() || null,
+        bloodGroup: bloodGroup.trim(),
+        heightCm: heightCm ? Number(heightCm) : null,
+        weightKg: weightKg ? Number(weightKg) : null,
+        familyHistory: familyHistory.trim(),
+      });
+      setIsEditProfileOpen(false);
+    } catch (err) {
+      Alert.alert('Save Failed', err?.message || 'Could not save health profile.');
+    }
   };
 
   const handleSaveAllergy = async () => {
@@ -147,17 +161,20 @@ export default function ProfileScreen() {
 
   return (
     <ScreenContainer>
-      {/* Profile Header */}
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <Text style={[styles.title, { color: palette.text }]}>Health Profile</Text>
+      <AppHeader
+        title="Health Profile"
+        rightAction={
           <TouchableOpacity
-            onPress={() => setIsEditProfileOpen(true)}
+            onPress={openEditProfile}
             style={[styles.editBtn, { backgroundColor: palette.surfaceSecondary }]}
           >
             <Edit color={palette.primary} size={18} />
           </TouchableOpacity>
-        </View>
+        }
+      />
+
+      {/* Profile Header */}
+      <View style={styles.header}>
 
         <Card style={styles.patientCard}>
           <View style={styles.patientRow}>

@@ -54,6 +54,20 @@ export default function DoctorModeScreen() {
   const [selectedConditionId, setSelectedConditionId] = useState('all');
   const [viewerImageUri, setViewerImageUri] = useState(null);
 
+  const handleExitDoctorMode = async () => {
+    try {
+      const result = await AuthService.authenticateUser('Authenticate to exit Doctor Mode');
+      if (result.success) {
+        setDoctorMode(false);
+        router.replace('/(app)/(tabs)');
+      } else {
+        Alert.alert('Authentication Failed', 'Cannot exit Doctor Mode without authentication.');
+      }
+    } catch {
+      Alert.alert('Authentication Required', 'Please authenticate to return to the application.');
+    }
+  };
+
   useEffect(() => {
     setDoctorMode(true);
     loadProfile();
@@ -74,20 +88,6 @@ export default function DoctorModeScreen() {
       setDoctorMode(false);
     };
   }, []);
-
-  const handleExitDoctorMode = async () => {
-    try {
-      const result = await AuthService.authenticateUser('Authenticate to exit Doctor Mode');
-      if (result.success) {
-        setDoctorMode(false);
-        router.replace('/(tabs)');
-      } else {
-        Alert.alert('Authentication Failed', 'Cannot exit Doctor Mode without authentication.');
-      }
-    } catch {
-      Alert.alert('Authentication Required', 'Please authenticate to return to the application.');
-    }
-  };
 
   const age = calculateAge(profile?.dob);
 

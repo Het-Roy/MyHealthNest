@@ -16,19 +16,34 @@ export function useAppBootstrap() {
     async function bootstrap() {
       try {
         await SplashScreen.preventAutoHideAsync().catch(() => {});
-        await StorageService.initialize();
 
-        const [settings, metadata, profile] = await Promise.all([
-          StorageService.getSettings(),
-          StorageService.getMetadata(),
-          StorageService.getProfile(),
-        ]);
+        // Initialize storage (create directories, run migrations)
+        try {
+          await StorageService.initialize();
+        } catch {
+          // Storage init can fail on first launch; directories may
+          // already exist or will be lazily created on first write.
+        }
+
+        // Read persisted data — these never throw; they return
+        // safe defaults when native I/O is unavailable.
+        const settings = await StorageService.getSettings();
+        const metadata = await StorageService.getMetadata();
 
         setSettings(settings);
         setMetadata(metadata);
-        await loadProfile();
 
-        const bioAvailable = await AuthService.checkBiometricAvailability();
+        // Load profile into the Zustand store AND get the value
+        // so the routing decision below is consistent.
+        await loadProfile();
+        const profile = useProfileStore.getState().profile;
+
+        let bioAvailable = false;
+        try {
+          bioAvailable = await AuthService.checkBiometricAvailability();
+        } catch {
+          // Biometric check can fail on emulators or unsupported devices
+        }
         setBiometricAvailable(bioAvailable);
 
         setInitialized(true, null);
@@ -44,11 +59,26 @@ export function useAppBootstrap() {
           router.replace('/lock');
         } else {
           setAuthenticated(true);
-          router.replace('/(tabs)');
+          router.replace('/(app)/(tabs)');
         }
       } catch (error) {
-        setInitialized(true, error.message);
+        setInitialized(true, error?.message || 'Bootstrap failed');
         await SplashScreen.hideAsync().catch(() => {});
+        // Fall back to main app tabs instead of re-showing onboarding
+        // when the user has already completed setup before.
+        try {
+          const metadata = await StorageService.getMetadata();
+          if (metadata.onboardingCompleted) {
+            const profile = useProfileStore.getState().profile;
+            if (profile) {
+              setAuthenticated(true);
+              router.replace('/(app)/(tabs)');
+              return;
+            }
+          }
+        } catch {
+          // ignore — fall through to onboarding
+        }
         router.replace('/onboarding');
       }
     }

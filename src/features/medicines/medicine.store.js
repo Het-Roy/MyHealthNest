@@ -32,23 +32,40 @@ export const useMedicineStore = create((set, get) => ({
   },
 
   toggleActive: async (id) => {
-    const updated = await MedicineService.toggleActive(id);
-    set((state) => ({
-      medicines: state.medicines.map((m) => (m.id === id ? updated : m)),
-    }));
+    try {
+      const updated = await MedicineService.toggleActive(id);
+      if (updated) {
+        set((state) => ({
+          medicines: state.medicines.map((m) => (m.id === id ? updated : m)),
+        }));
+      }
+    } catch (err) {
+      set({ error: err.message });
+    }
   },
 
   updateMedicine: async (id, partial) => {
-    const updated = await MedicineService.updateMedicine(id, partial);
-    set((state) => ({
-      medicines: state.medicines.map((m) => (m.id === id ? updated : m)),
-    }));
+    try {
+      const updated = await MedicineService.updateMedicine(id, partial);
+      if (updated) {
+        set((state) => ({
+          medicines: state.medicines.map((m) => (m.id === id ? updated : m)),
+        }));
+      }
+    } catch (err) {
+      set({ error: err.message });
+      throw err;
+    }
   },
 
   deleteMedicine: async (id) => {
-    await MedicineService.deleteMedicine(id);
-    set((state) => ({
-      medicines: state.medicines.filter((m) => m.id !== id),
-    }));
+    try {
+      await MedicineService.deleteMedicine(id);
+      set((state) => ({
+        medicines: state.medicines.filter((m) => m.id !== id),
+      }));
+    } catch (err) {
+      set({ error: err.message });
+    }
   },
 }));

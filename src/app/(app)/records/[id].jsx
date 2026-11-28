@@ -61,7 +61,7 @@ export default function RecordDetailsScreen() {
     }
   }, [id]);
 
-  useEffect(() => {
+  const openEditModal = () => {
     if (selectedRecord) {
       setEditTitle(selectedRecord.title);
       setEditDoctor(selectedRecord.doctor || '');
@@ -69,7 +69,8 @@ export default function RecordDetailsScreen() {
       setEditDate(selectedRecord.date);
       setEditNotes(selectedRecord.notes || '');
     }
-  }, [selectedRecord]);
+    setIsEditModalOpen(true);
+  };
 
   if (!selectedRecord) {
     return (
@@ -93,7 +94,7 @@ export default function RecordDetailsScreen() {
           style: 'destructive',
           onPress: async () => {
             await deleteRecord(selectedRecord.id);
-            router.replace('/(tabs)/timeline');
+            router.replace('/(app)/(tabs)/timeline');
           },
         },
       ]
@@ -104,36 +105,50 @@ export default function RecordDetailsScreen() {
     if (selectedRecord.images?.length > 0) {
       try {
         const isAvailable = await Sharing.isAvailableAsync();
-        if (isAvailable) {
-          Alert.alert(
-            'Privacy Notice',
-            'This medical file will leave your secure offline vault. Confirm you are sharing with the intended recipient.',
-            [
-              { text: 'Cancel', style: 'cancel' },
-              {
-                text: 'Share',
-                onPress: async () => {
-                  await Sharing.shareAsync(selectedRecord.images[activePageIndex] || selectedRecord.images[0]);
-                },
-              },
-            ]
-          );
+        if (!isAvailable) {
+          Alert.alert('Sharing Unavailable', 'File sharing is not supported on this device.');
+          return;
         }
+        Alert.alert(
+          'Privacy Notice',
+          'This medical file will leave your secure offline vault. Confirm you are sharing with the intended recipient.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Share',
+              onPress: async () => {
+                await Sharing.shareAsync(
+                  selectedRecord.images[activePageIndex] || selectedRecord.images[0]
+                );
+              },
+            },
+          ]
+        );
       } catch (err) {
-        console.warn('Share error:', err);
+        Alert.alert('Share Failed', err?.message || 'Could not share this record.');
       }
+    } else {
+      Alert.alert('No Document', 'This record has no attached document images to share.');
     }
   };
 
   const handleSaveEdit = async () => {
-    await updateRecord(selectedRecord.id, {
-      title: editTitle,
-      doctor: editDoctor,
-      hospital: editHospital,
-      date: editDate,
-      notes: editNotes,
-    });
-    setIsEditModalOpen(false);
+    if (!editTitle.trim()) {
+      Alert.alert('Validation Error', 'Record title cannot be empty.');
+      return;
+    }
+    try {
+      await updateRecord(selectedRecord.id, {
+        title: editTitle.trim(),
+        doctor: editDoctor.trim(),
+        hospital: editHospital.trim(),
+        date: editDate.trim() || selectedRecord.date,
+        notes: editNotes.trim(),
+      });
+      setIsEditModalOpen(false);
+    } catch (err) {
+      Alert.alert('Save Failed', err?.message || 'Could not update medical record.');
+    }
   };
 
   return (
@@ -144,7 +159,7 @@ export default function RecordDetailsScreen() {
           <ChevronLeft color={palette.text} size={28} />
         </TouchableOpacity>
         <View style={styles.topRightBtns}>
-          <TouchableOpacity onPress={() => setIsEditModalOpen(true)} style={styles.iconBtn}>
+          <TouchableOpacity onPress={openEditModal} style={styles.iconBtn}>
             <Edit2 color={palette.text} size={22} />
           </TouchableOpacity>
           <TouchableOpacity onPress={handleShare} style={styles.iconBtn}>

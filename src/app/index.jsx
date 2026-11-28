@@ -2,14 +2,12 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Logo } from '@/components/ui/Logo';
 import { useAppBootstrap } from '@/hooks/useAppBootstrap';
-import { useAppLock } from '@/hooks/useAppLock';
 import { useThemePalette } from '@/hooks/useThemePalette';
 import { spacing, typography } from '@/theme';
 
 export default function EntryScreen() {
   const palette = useThemePalette();
   useAppBootstrap();
-  useAppLock();
 
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>

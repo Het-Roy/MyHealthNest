@@ -1,18 +1,34 @@
+import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { AppError, logServiceError } from '@/utils/error.utils';
+import { useAppStore } from '@/store/app.store';
+import { logServiceError } from '@/utils/error.utils';
 
 // Configure default notification handler for foreground notifications
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
   }),
 });
 
+const ANDROID_CHANNEL_ID = 'myhealthnest-reminders';
+
 export const NotificationService = {
+  async ensureChannel() {
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
+        name: 'Medicine & Follow-up Reminders',
+        importance: 6, // AndroidImportance.HIGH
+        sound: 'default',
+      });
+    }
+  },
+
   async requestPermissions() {
     try {
+      await this.ensureChannel();
       const { status: existingStatus } = await Notifications.getPermissionsAsync();
       let finalStatus = existingStatus;
       if (existingStatus !== 'granted') {
@@ -28,6 +44,9 @@ export const NotificationService = {
 
   async scheduleMedicineReminder(medicineName, timeStr) {
     try {
+      const { notificationsEnabled } = useAppStore.getState().settings;
+      if (!notificationsEnabled) return null;
+
       const hasPermission = await this.requestPermissions();
       if (!hasPermission) return null;
 
@@ -45,6 +64,7 @@ export const NotificationService = {
           type: Notifications.SchedulableTriggerInputTypes.DAILY,
           hour: hours,
           minute: minutes,
+          channelId: ANDROID_CHANNEL_ID,
         },
       });
 
@@ -57,14 +77,26 @@ export const NotificationService = {
 
   async scheduleFollowUpReminder(title, reminderDate) {
     try {
+      const { notificationsEnabled } = useAppStore.getState().settings;
+      if (!notificationsEnabled) return null;
+
       const hasPermission = await this.requestPermissions();
       if (!hasPermission) return null;
 
-      const target = new Date(reminderDate);
+      let target;
+      const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(reminderDate).trim());
+      if (isoMatch) {
+        const [, y, m, d] = isoMatch;
+        target = new Date(Number(y), Number(m) - 1, Number(d), 9, 0, 0, 0);
+      } else {
+        target = new Date(reminderDate);
+        if (!Number.isNaN(target.getTime())) {
+          target.setHours(9, 0, 0, 0);
+        }
+      }
+
       if (Number.isNaN(target.getTime())) return null;
 
-      // Schedule at 9:00 AM on the reminder date
-      target.setHours(9, 0, 0, 0);
       const secondsUntil = Math.floor((target.getTime() - Date.now()) / 1000);
       if (secondsUntil <= 0) return null;
 
@@ -77,6 +109,7 @@ export const NotificationService = {
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
           seconds: secondsUntil,
+          channelId: ANDROID_CHANNEL_ID,
         },
       });
 
@@ -99,6 +132,14 @@ export const NotificationService = {
   async cancelAllNotifications(notificationIds = []) {
     for (const id of notificationIds) {
       await this.cancelNotification(id);
+    }
+  },
+
+  async cancelAllScheduled() {
+    try {
+      await Notifications.cancelAllScheduledNotificationsAsync();
+    } catch (error) {
+      logServiceError('NotificationService', 'NOTIFICATION_FAILED', error);
     }
   },
 };

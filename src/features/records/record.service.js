@@ -1,3 +1,4 @@
+import { FileRepository } from '@/storage/file.repository';
 import { StorageService } from '@/services/storage.service';
 import { MedicalRecordSchema } from './record.validation';
 import { generateId } from '@/utils/id.utils';
@@ -90,9 +91,9 @@ export const RecordService = {
         if (uri.startsWith('file://') && uri.includes('/records/')) {
           persistedImages.push(uri);
         } else {
-          // copy new image
-          const saved = await StorageService.persistRecordImages(id, [uri]);
-          persistedImages.push(saved[0]);
+          // copy new image using its actual page index
+          const saved = await FileRepository.copyImageToRecord(uri, id, i);
+          persistedImages.push(saved);
         }
       }
       images = persistedImages;

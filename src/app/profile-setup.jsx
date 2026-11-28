@@ -37,19 +37,26 @@ export default function ProfileSetupScreen() {
         bloodGroup,
         gender: gender.trim(),
       });
+    } catch (err) {
+      // Profile save failed at the validation or service layer.
+      setError(err.message || 'Failed to save profile.');
+      setLoading(false);
+      return;
+    }
 
+    try {
       const metadata = await StorageService.getMetadata();
       await StorageService.saveMetadata({
         ...metadata,
         onboardingCompleted: true,
       });
-
-      router.replace('/(tabs)');
-    } catch (err) {
-      setError(err.message || 'Failed to save profile.');
-    } finally {
-      setLoading(false);
+    } catch {
+      // Metadata save failed — not critical, we can still proceed.
+      // On next launch bootstrap will re-check if profile exists.
     }
+
+    setLoading(false);
+    router.replace('/(app)/(tabs)');
   };
 
   return (
